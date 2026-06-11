@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Feed Pro - Dark & Yellow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 font-sans pb-10">
+
+    <header class="sticky top-0 z-50 bg-gray-900 border-b border-gray-800">
+        <div class="max-w-md mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-yellow-400 text-black p-1.5 rounded font-black tracking-tighter text-sm italic">TR</div>
+                <span class="font-bold text-xl tracking-tight text-white">TechRadar</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto p-2">
+        <div class="bg-gray-900 p-3 rounded-xl border border-gray-800 shadow-sm mb-4 space-y-3">
+            <input type="text" id="searchInput" placeholder="Cerca tra le notizie..." oninput="render()" class="w-full p-2 bg-gray-800 border-none rounded-lg text-sm text-white placeholder-gray-400">
+            <div id="sourceFilter" class="flex flex-wrap gap-2 max-h-32 overflow-y-auto pr-2 border-t border-gray-800 pt-2"></div>
+        </div>
+
+        <div id="feed-container" class="space-y-3">
+            <p class="text-center mt-10 text-gray-500">Caricamento in corso...</p>
+        </div>
+    </main>
+
+    <script>
+        const SOURCES = [
+            { name: 'Androidaba', url: 'https://www.androidaba.net/feed/', domain: 'androidaba.net' },
+            { name: 'AndroidBlog', url: 'https://www.androidblog.it/feed/', domain: 'androidblog.it' },
+            { name: 'AndroidWorld', url: 'https://www.androidworld.it/feed/', domain: 'androidworld.it' },
+            { name: 'Andrea Galaezzi', url: 'https://andreagaleazzi.com/feed/', domain: 'andreagaleazzi.com' },
+            { name: 'AppleCafè', url: 'https://www.applecafe.it/feed/', domain: 'applecafe.it' },
+            { name: 'DDay.it', url: 'https://www.dday.it/feed', domain: 'dday.it' },
+            { name: 'Everyeye Tech', url: 'https://www.everyeye.it/feed/rss/tech', domain: 'everyeye.it' },
+            { name: 'Geekissimo', url: 'https://feeds.feedburner.com/Geekissimo', domain: 'geekissimo.com' },
+            { name: 'GizChina.it', url: 'https://www.gizchina.it/feed/', domain: 'gizchina.it' },
+            { name: 'Hardware Upgrade', url: 'https://www.hwupgrade.it/rss_news.xml', domain: 'hwupgrade.it' },
+            { name: 'HDblog', url: 'https://www.hdblog.it/feed/', domain: 'hdblog.it' },
+            { name: 'Il Software', url: 'https://www.ilsoftware.it/feed.aspx', domain: 'ilsoftware.it' },
+            { name: 'iPhoneItalia', url: 'https://www.iphoneitalia.com/feed', domain: 'iphoneitalia.com' },
+            { name: 'iPadItalia', url: 'https://www.ipaditalia.com/feed', domain: 'ipaditalia.com' },
+            { name: 'iSpazio', url: 'https://www.ispazio.net/feed', domain: 'ispazio.net' },
+            { name: 'Lega Nerd', url: 'https://leganerd.com/feed/', domain: 'leganerd.com' },
+            { name: 'Macitynet', url: 'https://www.macitynet.it/feed/', domain: 'macitynet.it' },
+            { name: 'Melablog', url: 'https://www.melablog.it/feed/', domain: 'melablog.it' },
+            { name: 'MobileWorld', url: 'https://www.smartworld.it/mobile/feed', domain: 'smartworld.it' },
+            { name: 'Multiplayer Tech', url: 'https://multiplayer.it/feed/rss/tech', domain: 'multiplayer.it' },
+            { name: 'Navigaweb', url: 'https://feeds.feedburner.com/Navigaweb', domain: 'navigaweb.net' },
+            { name: 'NextHardware', url: 'https://www.nexthardware.com/rss/news.xml', domain: 'nexthardware.com' },
+            { name: 'Punto Informatico', url: 'https://punto-informatico.it/feed/', domain: 'punto-informatico.it' },
+            { name: 'SlideToMac', url: 'https://www.slidetomac.com/feed', domain: 'slidetomac.com' },
+            { name: 'SmartWorld', url: 'https://www.smartworld.it/feed', domain: 'smartworld.it' },
+            { name: 'SpazioGames Tech', url: 'https://www.spaziogames.it/feed', domain: 'spaziogames.it' },
+            { name: 'Spider-Mac', url: 'https://www.spider-mac.com/feed/', domain: 'spider-mac.com' },
+            { name: 'Techinside', url: 'https://www.techinside.it/feed/', domain: 'techinside.it' },
+            { name: 'Telefonino.net', url: 'https://www.telefonino.net/feed/', domain: 'telefonino.net' },
+            { name: 'Tom\'s Hardware', url: 'https://www.tomshw.it/feed/', domain: 'tomshw.it' },
+            { name: 'TuttoAndroid', url: 'https://www.tuttoandroid.net/feed/', domain: 'tuttoandroid.net' },
+            { name: 'TuttoTech', url: 'https://www.tuttotech.net/feed/', domain: 'tuttotech.net' },
+            { name: 'Webnews', url: 'https://www.webnews.it/feed/', domain: 'webnews.it' },
+            { name: 'Wired Italia', url: 'https://www.wired.it/feed/', domain: 'wired.it' },
+            { name: 'XiaomiToday', url: 'https://www.xiaomitoday.it/feed/', domain: 'xiaomitoday.it' }
+        ];
+
+        let allArticles = [];
+        let activeSources = new Set(SOURCES.map(s => s.name));
+
+        async function fetchFeeds() {
+            for (let s of SOURCES) {
+                try {
+                    const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(s.url)}`);
+                    const data = await res.json();
+                    if (data.items) {
+                        data.items.forEach(i => {
+                            const logo = `https://www.google.com/s2/favicons?domain=${s.domain}&sz=64`;
+                            allArticles.push({ ...i, logo, sourceName: s.name, pubDate: new Date(i.pubDate) });
+                        });
+                    }
+                } catch(e) {}
+            }
+            renderFilters();
+            render();
+        }
+
+        function renderFilters() {
+            const container = document.getElementById('sourceFilter');
+            container.innerHTML = SOURCES.map(s => `
+                <label class="flex items-center gap-1 text-[9px] font-bold uppercase cursor-pointer whitespace-nowrap bg-gray-800 px-2 py-1 rounded text-gray-300">
+                    <input type="checkbox" checked onchange="toggleSource('${s.name}')" class="accent-yellow-400"> ${s.name}
+                </label>
+            `).join('');
+        }
+
+        function toggleSource(name) {
+            if (activeSources.has(name)) activeSources.delete(name);
+            else activeSources.add(name);
+            render();
+        }
+
+        function render() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const container = document.getElementById('feed-container');
+            
+            const filtered = allArticles.filter(a => 
+                activeSources.has(a.sourceName) && 
+                a.title.toLowerCase().includes(query)
+            ).sort((a,b) => b.pubDate - a.pubDate);
+
+            container.innerHTML = filtered.slice(0, 50).map(i => `
+                <article class="bg-gray-900 p-3 rounded-xl border border-gray-800 flex items-start gap-4">
+                    <img src="${i.logo}" class="w-10 h-10 object-contain rounded bg-gray-800 border border-gray-700">
+                    <div class="flex-1 min-w-0">
+                        <span class="text-[9px] font-bold text-yellow-400 uppercase">${i.sourceName}</span>
+                        <h2 class="text-sm font-bold leading-tight text-white mt-0.5 line-clamp-2">
+                            <a href="${i.link}" target="_blank">${i.title}</a>
+                        </h2>
+                    </div>
+                </article>
+            `).join('');
+        }
+        fetchFeeds();
+    </script>
+</body>
+</html>
+
